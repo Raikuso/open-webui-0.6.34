@@ -270,31 +270,21 @@ async def delete_folder_by_id(
                 detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
             )
 
-    folders = []
-    folders.append(Folders.get_folder_by_id_and_user_id(id, user.id))
-    while folders:
-        folder = folders.pop()
-        if folder:
-            try:
-                folder_ids = Folders.delete_folder_by_id_and_user_id(id, user.id)
-                for folder_id in folder_ids:
-                    Chats.delete_chats_by_user_id_and_folder_id(user.id, folder_id)
+    folder = Folders.get_folder_by_id_and_user_id(id, user.id)
+    if folder:
+        try:
+            folder_ids = Folders.delete_folder_by_id_and_user_id(id, user.id)
+            for folder_id in folder_ids:
+                Chats.delete_chats_by_user_id_and_folder_id(user.id, folder_id)
 
-                return True
-            except Exception as e:
-                log.exception(e)
-                log.error(f"Error deleting folder: {id}")
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=ERROR_MESSAGES.DEFAULT("Error deleting folder"),
-                )
-            finally:
-                # Get all subfolders
-                subfolders = Folders.get_folders_by_parent_id_and_user_id(
-                    folder.id, user.id
-                )
-                folders.extend(subfolders)
-
+            return True
+        except Exception as e:
+            log.exception(e)
+            log.error(f"Error deleting folder: {id}")
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=ERROR_MESSAGES.DEFAULT("Error deleting folder"),
+            )
     else:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
